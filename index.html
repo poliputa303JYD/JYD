@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Simulación Bancaria - Arquitectura SOA</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f4; }
+    .container { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; }
+    h2 { text-align: center; }
+    input, select, button { width: 100%; padding: 10px; margin-top: 10px; }
+    .result { margin-top: 20px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Simulación Bancaria</h2>
+
+    <label for="service">Selecciona un servicio:</label>
+    <select id="service">
+      <option value="onboarding">Alta de nuevo cliente</option>
+      <option value="transaction">Procesar pago</option>
+      <option value="loan">Solicitar préstamo</option>
+    </select>
+
+    <div id="form-container">
+      <!-- Inserción dinámicamente el formulario correspondiente -->
+    </div>
+
+    <button onclick="uiService.execute()">Ejecutar</button>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    // Simulación de "base de datos" en memoria
+    const database = {
+      customer: null
+    };
+
+    // Onboarding Service - Alta de cliente
+    const onboardingService = {
+      registerCustomer: (name, email) => {
+        if (!name || !email) throw new Error("Nombre y correo son obligatorios.");
+        if (database.customer) throw new Error("Ya existe un cliente registrado.");
+        database.customer = {
+          name,
+          email,
+          balance: 0,
+          loan: 0
+        };
+        return `Cliente ${name} registrado exitosamente.`;
+      }
+    };
+
+    // Transaction Service - Procesar pagos
+    const transactionService = {
+      processPayment: (amount) => {
+        if (!database.customer) throw new Error("No hay cliente registrado.");
+        if (amount <= 0) throw new Error("El monto debe ser mayor que cero.");
+        if (amount > database.customer.balance) throw new Error("Fondos insuficientes.");
+        database.customer.balance -= amount;
+        return `Pago procesado. Nuevo saldo: $${database.customer.balance.toFixed(2)}`;
+      }
+    };
+
+    // Loan Service - Solicitar préstamo
+    const loanService = {
+      requestLoan: (amount) => {
+        if (!database.customer) throw new Error("No hay cliente registrado.");
+        if (amount <= 0) throw new Error("El monto debe ser mayor que cero.");
+        database.customer.balance += amount;
+        database.customer.loan += amount;
+        return `Préstamo aprobado por $${amount.toFixed(2)}. Nuevo saldo: $${database.customer.balance.toFixed(2)}`;
+      }
+    };
+
+    // UI Service - Maneja la interacción y formularios
+    const uiService = {
+      init: () => {
+        document.getElementById("service").addEventListener("change", uiService.renderForm);
+        uiService.renderForm(); // render inicial
+      },
+
+      renderForm: () => {
+        const selected = document.getElementById("service").value;
+        const formContainer = document.getElementById("form-container");
+        formContainer.innerHTML = "";
+
+        if (selected === "onboarding") {
+          formContainer.innerHTML = `
+            <input type="text" id="name" placeholder="Nombre completo" />
+            <input type="email" id="email" placeholder="Correo electrónico" />
+          `;
+        } else if (selected === "transaction") {
+          formContainer.innerHTML = `
+            <input type="number" id="amount" placeholder="Monto del pago" />
+          `;
+        } else if (selected === "loan") {
+          formContainer.innerHTML = `
+            <input type="number" id="amount" placeholder="Monto del préstamo" />
+          `;
+        }
+      },
+
+      execute: () => {
+        const selected = document.getElementById("service").value;
+        const resultDiv = document.getElementById("result");
+        let message = "";
+
+        try {
+          if (selected === "onboarding") {
+            const name = document.getElementById("name").value;
+            const email = document.getElementById("email").value;
+            message = onboardingService.registerCustomer(name, email);
+          } else if (selected === "transaction") {
+            const amount = parseFloat(document.getElementById("amount").value);
+            message = transactionService.processPayment(amount);
+          } else if (selected === "loan") {
+            const amount = parseFloat(document.getElementById("amount").value);
+            message = loanService.requestLoan(amount);
+          }
+          resultDiv.style.color = "green";
+        } catch (error) {
+          message = error.message;
+          resultDiv.style.color = "red";
+        }
+
+        resultDiv.textContent = message;
+      }
+    };
+
+    uiService.init(); // Iniciar la app
+  </script>
+</body>
+</html>
