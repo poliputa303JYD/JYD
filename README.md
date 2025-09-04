@@ -1,0 +1,2 @@
+# JYD
+Distribuida
